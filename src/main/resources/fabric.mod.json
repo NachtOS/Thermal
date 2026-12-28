@@ -1,17 +1,20 @@
 {
   "schemaVersion": 1,
-  "id": "temperature",
+  "id": "thermal",
   "version": "${version}",
-  "name": "Temperature",
+  "name": "Thermal",
   "description": "Vanilla+ temperature and thermal clothing mod for Minecraft 1.20.1.",
   "authors": [],
   "license": "All Rights Reserved",
   "environment": "*",
   "entrypoints": {
     "main": [
-      "com.temperature.TemperatureMod"
+      "com.thermal.ThermalMod"
     ]
   },
+  "mixins": [
+    "thermal.mixins.json"
+  ],
   "depends": {
     "fabricloader": ">=0.15.0",
     "minecraft": "~1.20.1",

@@ -1,0 +1,55 @@
+### IntelliJ IDEA (личные настройки и метаданные) ###
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+!**/src/main/**/out/
+!**/src/test/**/out/
+.kotlin/
+
+### Gradle / Fabric Loom (кэши, сборка, запуск) ###
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+run/
+runs/
+.fabric/
+.loom/
+remappedJars/
+gradle-app.setting
+*.log
+logs/
+crash-reports/
+hs_err_pid*.log
+replay_pid*.log
+
+### Eclipse ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+bin/
+!**/src/main/**/bin/
+!**/src/test/**/bin/
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+
+### VS Code ###
+.vscode/
+
+### OS / временные файлы ###
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.tmp
+*.bak
+*~

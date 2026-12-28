@@ -1,8 +1,8 @@
 package com.thermal.temperature;
 
 /**
- * Tunable coefficients for environment temperature calculation.
- * Will be extended in later stages with heat-exchange, threshold, effect, and HUD settings.
+ * Tunable coefficients for environment temperature, heat exchange, and state thresholds.
+ * Will be extended in later stages with effect and HUD settings.
  */
 public class TemperatureConfig {
     // Biome temperature linear mapping: baseC = biomeTempOffset + biome.getTemperature() * biomeTempScale
@@ -41,6 +41,29 @@ public class TemperatureConfig {
     public double magmaBlockHeat = 6.0;
     public double torchOrLanternHeat = 3.0;
     public double soulTorchOrLanternHeat = 1.5;
+
+    // Heat-exchange model settings
+    public int updateIntervalTicks = 20;
+    public double comfortMinEnvironmentTemperature = 12.0;
+    public double comfortMaxEnvironmentTemperature = 28.0;
+    public double coldTargetScale = 0.25;
+    public double heatTargetScale = 0.20;
+
+    public double coolingRateCoefficient = 0.01;
+    public double heatingRateCoefficient = 0.01;
+    public double waterExchangeMultiplier = 1.5;
+    public double minExchangeFactor = 0.05;
+    public double maxTemperatureChangePerUpdate = 0.15;
+
+    public double minBodyTemperature = 25.0;
+    public double maxBodyTemperature = 45.0;
+
+    // Body temperature state thresholds (degrees C)
+    public double criticalColdThreshold = 34.0;
+    public double coldThreshold = 35.5;
+    public double coolThreshold = 36.0;
+    public double normalHighThreshold = 37.5;
+    public double hotThreshold = 39.0;
 
     public static TemperatureConfig defaults() {
         return new TemperatureConfig();

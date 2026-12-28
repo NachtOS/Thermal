@@ -3,6 +3,7 @@ package com.thermal;
 import com.thermal.registry.ModItems;
 import com.thermal.temperature.PlayerTemperatureData;
 import com.thermal.temperature.TemperatureConfig;
+import com.thermal.temperature.TemperatureManager;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.util.Identifier;
 import org.slf4j.Logger;
@@ -18,6 +19,7 @@ public class ThermalMod implements ModInitializer {
     public void onInitialize() {
         ModItems.register();
         PlayerTemperatureData.registerEvents();
+        TemperatureManager.register();
         LOGGER.info("Thermal mod initialized.");
     }
 

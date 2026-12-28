@@ -14,9 +14,24 @@ public class PlayerTemperatureData {
     public static final String BODY_TEMPERATURE_KEY = "body_temperature";
 
     private double bodyTemperature = DEFAULT_BODY_TEMPERATURE;
+    private transient double environmentTemperature = 20.0;
 
     public double getBodyTemperature() {
         return this.bodyTemperature;
+    }
+
+    public double getEnvironmentTemperature() {
+        return this.environmentTemperature;
+    }
+
+    public void setEnvironmentTemperature(double environmentTemperature) {
+        if (Double.isFinite(environmentTemperature)) {
+            this.environmentTemperature = environmentTemperature;
+        }
+    }
+
+    public TemperatureState getState(TemperatureConfig config) {
+        return TemperatureState.fromTemperature(this.bodyTemperature, config);
     }
 
     public void setBodyTemperature(double bodyTemperature) {

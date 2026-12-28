@@ -1,3 +1,7 @@
 {
-  "item.thermal.test_item": "Тестовий предмет Thermal"
+  "item.thermal.test_item": "Тестовий предмет Thermal",
+  "item.thermal.lightweight_underwear": "Легка термобілизна",
+  "item.thermal.insulated_underwear": "Утеплена термобілизна",
+  "tooltip.thermal.insulation": "Теплоізоляція: +%s%%",
+  "tooltip.thermal.heat_resistance": "Захист від спеки: +%s%%"
 }

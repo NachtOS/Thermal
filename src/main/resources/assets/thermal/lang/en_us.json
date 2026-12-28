@@ -1,3 +1,7 @@
 {
-  "item.thermal.test_item": "Thermal Test Item"
+  "item.thermal.test_item": "Thermal Test Item",
+  "item.thermal.lightweight_underwear": "Lightweight Thermal Underwear",
+  "item.thermal.insulated_underwear": "Insulated Thermal Underwear",
+  "tooltip.thermal.insulation": "Cold Insulation: +%s%%",
+  "tooltip.thermal.heat_resistance": "Heat Resistance: +%s%%"
 }

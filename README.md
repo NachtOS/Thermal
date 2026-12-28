@@ -6,7 +6,7 @@ Vanilla+ мод для **Minecraft 1.20.1 (Fabric)**, добавляющий с�
 
 ## Скачать
 
-- **CurseForge:** [ВСТАВЬ_ССЫЛКУ_НА_CURSEFORGE](https://www.curseforge.com/minecraft/mc-mods/ЗАМЕНИТЬ_НА_СВОЙ_СЛАГ)
+- **CurseForge:** [CurseForge]()
 
 ## Основные возможности
 

@@ -1,6 +1,7 @@
 package com.thermal.temperature;
 
 import com.thermal.ThermalMod;
+import com.thermal.network.TemperatureNetworking;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -60,6 +61,10 @@ public final class TemperatureManager {
         double exchangeFactor = computeExchangeFactor(player, envTemp, currentBodyTemp, config);
         double nextBodyTemp = stepBodyTemperature(currentBodyTemp, envTemp, exchangeFactor, config);
         data.setBodyTemperature(nextBodyTemp);
+
+        TemperatureState state = data.getState(config);
+        TemperatureEffects.apply(player, state, config);
+        TemperatureNetworking.syncIfNeeded(player, data, state, config);
     }
 
     public static double computeExchangeFactor(

@@ -10,6 +10,9 @@
   "entrypoints": {
     "main": [
       "com.thermal.ThermalMod"
+    ],
+    "client": [
+      "com.thermal.client.TemperatureClient"
     ]
   },
   "mixins": [

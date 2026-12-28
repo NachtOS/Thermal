@@ -2,6 +2,7 @@ package com.thermal;
 
 import com.thermal.clothing.ClothingHandler;
 import com.thermal.inventory.ClothingInventory;
+import com.thermal.network.TemperatureNetworking;
 import com.thermal.registry.ModItems;
 import com.thermal.temperature.PlayerTemperatureData;
 import com.thermal.temperature.TemperatureConfig;
@@ -23,6 +24,7 @@ public class ThermalMod implements ModInitializer {
         PlayerTemperatureData.registerEvents();
         ClothingInventory.registerEvents();
         ClothingHandler.register();
+        TemperatureNetworking.registerServer();
         TemperatureManager.register();
         LOGGER.info("Thermal mod initialized.");
     }

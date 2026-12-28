@@ -1,8 +1,8 @@
 package com.thermal.temperature;
 
 /**
- * Tunable coefficients for environment temperature, heat exchange, and state thresholds.
- * Will be extended in later stages with effect and HUD settings.
+ * Tunable coefficients for environment temperature, heat exchange, state thresholds,
+ * networking, effects, death behavior, and HUD display.
  */
 public class TemperatureConfig {
     // Biome temperature linear mapping: baseC = biomeTempOffset + biome.getTemperature() * biomeTempScale
@@ -67,6 +67,27 @@ public class TemperatureConfig {
 
     // Clothing death behavior (drops only when keepInventory game rule is false)
     public boolean dropClothingOnDeath = true;
+
+    // Network synchronization settings
+    public int syncIntervalUpdates = 5;
+    public double syncBodyChangeThreshold = 0.05;
+    public double syncEnvironmentChangeThreshold = 0.5;
+
+    // Temperature state effect settings
+    public int effectDurationTicks = 100;
+    public int effectRefreshThresholdTicks = 40;
+    public int coldSlownessAmplifier = 0;
+    public int criticalColdSlownessAmplifier = 1;
+    public float hotExhaustionPerUpdate = 0.35f;
+    public float overheatExhaustionPerUpdate = 0.70f;
+    public int criticalDamageIntervalUpdates = 3;
+    public float criticalColdDamage = 1.0f;
+    public float overheatDamage = 1.0f;
+
+    // Client HUD settings
+    public boolean enableHud = true;
+    public int hudOffsetX = 8;
+    public int hudOffsetY = 8;
 
     public static TemperatureConfig defaults() {
         return new TemperatureConfig();

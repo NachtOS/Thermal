@@ -3,5 +3,11 @@
   "item.thermal.lightweight_underwear": "Лёгкое термобельё",
   "item.thermal.insulated_underwear": "Утеплённое термобельё",
   "tooltip.thermal.insulation": "Теплоизоляция: +%s%%",
-  "tooltip.thermal.heat_resistance": "Защита от жары: +%s%%"
+  "tooltip.thermal.heat_resistance": "Защита от жары: +%s%%",
+  "temperature.thermal.state.critical_hypothermia": "Крит. переохлаждение",
+  "temperature.thermal.state.cold": "Холодно",
+  "temperature.thermal.state.cool": "Прохладно",
+  "temperature.thermal.state.normal": "Норма",
+  "temperature.thermal.state.hot": "Жарко",
+  "temperature.thermal.state.overheat": "Перегрев"
 }

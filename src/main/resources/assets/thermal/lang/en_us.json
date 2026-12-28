@@ -3,5 +3,11 @@
   "item.thermal.lightweight_underwear": "Lightweight Thermal Underwear",
   "item.thermal.insulated_underwear": "Insulated Thermal Underwear",
   "tooltip.thermal.insulation": "Cold Insulation: +%s%%",
-  "tooltip.thermal.heat_resistance": "Heat Resistance: +%s%%"
+  "tooltip.thermal.heat_resistance": "Heat Resistance: +%s%%",
+  "temperature.thermal.state.critical_hypothermia": "Critical Cold",
+  "temperature.thermal.state.cold": "Cold",
+  "temperature.thermal.state.cool": "Cool",
+  "temperature.thermal.state.normal": "Normal",
+  "temperature.thermal.state.hot": "Hot",
+  "temperature.thermal.state.overheat": "Overheat"
 }

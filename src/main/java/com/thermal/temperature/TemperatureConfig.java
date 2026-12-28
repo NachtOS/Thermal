@@ -65,6 +65,9 @@ public class TemperatureConfig {
     public double normalHighThreshold = 37.5;
     public double hotThreshold = 39.0;
 
+    // Clothing death behavior (drops only when keepInventory game rule is false)
+    public boolean dropClothingOnDeath = true;
+
     public static TemperatureConfig defaults() {
         return new TemperatureConfig();
     }

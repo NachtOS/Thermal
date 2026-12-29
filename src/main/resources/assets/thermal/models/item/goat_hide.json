@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "thermal:item/lightweight_underwear"
+    "layer0": "thermal:item/goat_hide"
   }
 }

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "K K",
+    "PIP",
+    "KPK"
+  ],
+  "key": {
+    "P": { "item": "thermal:quilted_lining" },
+    "K": { "item": "minecraft:leather" },
+    "I": { "item": "thermal:leather_jacket" }
+  },
+  "result": {
+    "item": "thermal:reinforced_leather_jacket"
+  }
+}

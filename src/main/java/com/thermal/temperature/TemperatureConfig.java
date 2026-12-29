@@ -68,6 +68,10 @@ public class TemperatureConfig {
     // Clothing death behavior (drops only when keepInventory game rule is false)
     public boolean dropClothingOnDeath = true;
 
+    // Goat hide loot drop settings (base chance in [0.0, 1.0], bonus per Looting level)
+    public float goatHideDropChance = 0.25f;
+    public float goatHideLootingBonus = 0.10f;
+
     // Network synchronization settings
     public int syncIntervalUpdates = 5;
     public double syncBodyChangeThreshold = 0.05;

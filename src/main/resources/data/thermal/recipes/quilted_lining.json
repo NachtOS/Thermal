@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WS",
+    "SW"
+  ],
+  "key": {
+    "W": { "tag": "minecraft:wool" },
+    "S": { "item": "minecraft:string" }
+  },
+  "result": {
+    "item": "thermal:quilted_lining",
+    "count": 2
+  }
+}

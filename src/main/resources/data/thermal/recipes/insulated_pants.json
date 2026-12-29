@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "GWG",
+    "W W",
+    "G G"
+  ],
+  "key": {
+    "W": { "tag": "minecraft:wool" },
+    "G": { "item": "thermal:goat_hide" }
+  },
+  "result": {
+    "item": "thermal:insulated_pants"
+  }
+}

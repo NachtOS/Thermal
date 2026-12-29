@@ -13,7 +13,13 @@ import java.util.Optional;
  * Central registry/catalog of thermal clothing properties.
  */
 public final class ClothingRegistry {
-    public record ClothingProperties(double insulation, double heatResistance, String displayNameKey) {
+    public record ClothingProperties(
+            ClothingSlotType slotType,
+            int tier,
+            double insulation,
+            double heatResistance,
+            String displayNameKey
+    ) {
     }
 
     private static final Map<Identifier, ClothingProperties> ENTRIES = new LinkedHashMap<>();
@@ -22,11 +28,18 @@ public final class ClothingRegistry {
     }
 
     public static void register(Identifier id, ClothingItem item) {
-        register(id, item.getInsulation(), item.getHeatResistance(), item.getDisplayNameKey());
+        register(id, item.getSlotType(), item.getTier(), item.getInsulation(), item.getHeatResistance(), item.getDisplayNameKey());
     }
 
-    public static void register(Identifier id, double insulation, double heatResistance, String displayNameKey) {
-        ENTRIES.put(id, new ClothingProperties(insulation, heatResistance, displayNameKey));
+    public static void register(
+            Identifier id,
+            ClothingSlotType slotType,
+            int tier,
+            double insulation,
+            double heatResistance,
+            String displayNameKey
+    ) {
+        ENTRIES.put(id, new ClothingProperties(slotType, tier, insulation, heatResistance, displayNameKey));
     }
 
     public static Optional<ClothingProperties> getProperties(Identifier id) {

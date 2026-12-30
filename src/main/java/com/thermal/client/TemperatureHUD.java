@@ -6,14 +6,25 @@ import com.thermal.temperature.TemperatureState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.text.Text;
+import net.minecraft.client.util.math.MatrixStack;
 
 import java.util.Locale;
 
 /**
- * Compact HUD overlay displaying server-synchronized temperature values.
+ * Compact HUD rendering the server-synchronized body temperature between
+ * the vanilla health and hunger bars without overlapping surrounding HUD elements.
  */
 public final class TemperatureHUD {
+    // Vanilla InGameHud geometry (1.20.1):
+    // hearts end at centerX - 10, hunger starts at centerX + 10 (20 px gap);
+    // status bars occupy scaledHeight - 39 .. scaledHeight - 30;
+    // XP level digits occupy centered y = scaledHeight - 35 .. scaledHeight - 27.
+    public static final float MAX_GAP_WIDTH = 18.0f;
+    public static final int BOTTOM_OFFSET_FROM_SCREEN = 37;
+
+    public record HudLayout(float x, float y, float scale, float scaledWidth, float scaledHeight) {
+    }
+
     private static boolean hasData = false;
     private static double bodyTemperature = 36.6;
     private static double environmentTemperature = 20.0;
@@ -39,6 +50,31 @@ public final class TemperatureHUD {
         state = TemperatureState.NORMAL;
     }
 
+    public static TemperatureState getState() {
+        return state;
+    }
+
+    public static double getEnvironmentTemperature() {
+        return environmentTemperature;
+    }
+
+    public static HudLayout computeLayout(
+            int screenWidth,
+            int screenHeight,
+            int textWidth,
+            int fontHeight,
+            TemperatureConfig config
+    ) {
+        float scale = textWidth > 0 ? Math.min(1.0f, MAX_GAP_WIDTH / textWidth) : 1.0f;
+        float scaledTextWidth = textWidth * scale;
+        float scaledTextHeight = fontHeight * scale;
+
+        float centerX = (screenWidth / 2) + config.hudOffsetX;
+        float x = centerX - scaledTextWidth / 2.0f;
+        float y = (screenHeight - BOTTOM_OFFSET_FROM_SCREEN) - scaledTextHeight + config.hudOffsetY;
+        return new HudLayout(x, y, scale, scaledTextWidth, scaledTextHeight);
+    }
+
     public static void render(DrawContext context, float tickDelta) {
         TemperatureConfig config = ThermalMod.getConfig();
         if (!config.enableHud || !hasData) {
@@ -52,39 +88,30 @@ public final class TemperatureHUD {
         if (client.player.isCreative() || client.player.isSpectator()) {
             return;
         }
+        if (client.interactionManager != null && !client.interactionManager.hasStatusBars()) {
+            return;
+        }
 
         TextRenderer textRenderer = client.textRenderer;
-        String bodyText = String.format(Locale.ROOT, "%.1f°C", bodyTemperature);
-        String envText = String.format(Locale.ROOT, "%.0f°C", environmentTemperature);
-        Text stateText = Text.translatable(getStateTranslationKey(state));
-        String secondLine = stateText.getString() + " (" + envText + ")";
-
+        String text = String.format(Locale.ROOT, "%.1f°C", bodyTemperature);
+        int textWidth = textRenderer.getWidth(text);
         int color = getStateColor(state);
-        int width = Math.max(textRenderer.getWidth(bodyText), textRenderer.getWidth(secondLine));
-        int x = config.hudOffsetX;
-        int y = config.hudOffsetY;
-        int padX = 5;
-        int padY = 4;
-        int boxWidth = width + padX * 2 + 3;
-        int boxHeight = textRenderer.fontHeight * 2 + padY * 2 + 2;
 
-        // Compact translucent dark card with a thin left accent bar matching temperature state.
-        context.fill(x, y, x + boxWidth, y + boxHeight, 0x80101418);
-        context.fill(x, y, x + 2, y + boxHeight, 0xFF000000 | color);
+        HudLayout layout = computeLayout(
+                context.getScaledWindowWidth(),
+                context.getScaledWindowHeight(),
+                textWidth,
+                textRenderer.fontHeight,
+                config
+        );
 
-        context.drawTextWithShadow(textRenderer, bodyText, x + padX + 2, y + padY, color);
-        context.drawTextWithShadow(textRenderer, secondLine, x + padX + 2, y + padY + textRenderer.fontHeight + 2, 0xFFC8D0D8);
-    }
-
-    private static String getStateTranslationKey(TemperatureState currentState) {
-        return switch (currentState) {
-            case CRITICAL_HYPOTHERMIA -> "temperature.thermal.state.critical_hypothermia";
-            case COLD -> "temperature.thermal.state.cold";
-            case COOL -> "temperature.thermal.state.cool";
-            case NORMAL -> "temperature.thermal.state.normal";
-            case HOT -> "temperature.thermal.state.hot";
-            case OVERHEAT -> "temperature.thermal.state.overheat";
-        };
+        // Future state-icon rendering can use getState() and this same centered anchor.
+        MatrixStack matrices = context.getMatrices();
+        matrices.push();
+        matrices.translate(layout.x(), layout.y(), 0.0f);
+        matrices.scale(layout.scale(), layout.scale(), 1.0f);
+        context.drawTextWithShadow(textRenderer, text, 0, 0, color);
+        matrices.pop();
     }
 
     private static int getStateColor(TemperatureState currentState) {

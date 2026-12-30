@@ -94,10 +94,10 @@ public class TemperatureConfig {
     public float criticalColdDamage = 1.0f;
     public float overheatDamage = 1.0f;
 
-    // Client HUD settings
+    // Client HUD settings (offsets are relative to the centered gap between health and hunger bars)
     public boolean enableHud = true;
-    public int hudOffsetX = 8;
-    public int hudOffsetY = 8;
+    public int hudOffsetX = 0;
+    public int hudOffsetY = 0;
 
     public static TemperatureConfig defaults() {
         return new TemperatureConfig();

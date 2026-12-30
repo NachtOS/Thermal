@@ -5,7 +5,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.screen.slot.Slot;
 
 /**
- * Inventory slot that accepts strictly one {@link ClothingItem}.
+ * Inventory slot accepting one category-matched {@link ClothingItem}.
  */
 public class ClothingSlot extends Slot {
     public ClothingSlot(ClothingInventory inventory, int index, int x, int y) {
@@ -14,7 +14,7 @@ public class ClothingSlot extends Slot {
 
     @Override
     public boolean canInsert(ItemStack stack) {
-        return stack.getItem() instanceof ClothingItem;
+        return this.inventory.isValid(this.getIndex(), stack);
     }
 
     @Override

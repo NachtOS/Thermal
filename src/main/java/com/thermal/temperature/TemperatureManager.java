@@ -9,6 +9,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.ToDoubleFunction;
 
 /**
  * Server-side tick manager applying gradual heat exchange to players:
@@ -16,6 +17,7 @@ import java.util.Objects;
  */
 public final class TemperatureManager {
     private static final List<HeatExchangeModifier> MODIFIERS = new ArrayList<>();
+    private static ToDoubleFunction<ServerPlayerEntity> coldProtectionProvider = player -> 0.0;
     private static int tickCounter = 0;
 
     private TemperatureManager() {
@@ -28,6 +30,10 @@ public final class TemperatureManager {
     public static void registerModifier(HeatExchangeModifier modifier) {
         Objects.requireNonNull(modifier, "modifier must not be null");
         MODIFIERS.add(modifier);
+    }
+
+    public static void setColdProtectionProvider(ToDoubleFunction<ServerPlayerEntity> provider) {
+        coldProtectionProvider = Objects.requireNonNull(provider, "provider must not be null");
     }
 
     private static void onEndServerTick(MinecraftServer server) {
@@ -58,8 +64,17 @@ public final class TemperatureManager {
         data.setEnvironmentTemperature(envTemp);
 
         double currentBodyTemp = data.getBodyTemperature();
+        double coldProtection = coldProtectionProvider.applyAsDouble(player);
+        double targetBodyTemp = calculateTargetBodyTemperature(envTemp, coldProtection, config);
         double exchangeFactor = computeExchangeFactor(player, envTemp, currentBodyTemp, config);
-        double nextBodyTemp = stepBodyTemperature(currentBodyTemp, envTemp, exchangeFactor, config);
+
+        // Do not trap players in hypothermia/overheat when they are inside their effective comfort zone.
+        if (Math.abs(targetBodyTemp - PlayerTemperatureData.DEFAULT_BODY_TEMPERATURE) < 1e-9
+                && exchangeFactor < 1.0) {
+            exchangeFactor = 1.0;
+        }
+
+        double nextBodyTemp = stepBodyTemperature(currentBodyTemp, envTemp, coldProtection, exchangeFactor, config);
         data.setBodyTemperature(nextBodyTemp);
 
         TemperatureState state = data.getState(config);
@@ -94,10 +109,26 @@ public final class TemperatureManager {
      * Within [comfortMin, comfortMax] human thermoregulation maintains 36.6 C.
      */
     public static double calculateTargetBodyTemperature(double environmentTemperature, TemperatureConfig config) {
-        double target = PlayerTemperatureData.DEFAULT_BODY_TEMPERATURE;
+        return calculateTargetBodyTemperature(environmentTemperature, 0.0, config);
+    }
 
-        if (environmentTemperature < config.comfortMinEnvironmentTemperature) {
-            double excessCold = config.comfortMinEnvironmentTemperature - environmentTemperature;
+    /**
+     * Maps ambient environment temperature to an equilibrium target body temperature.
+     * Clothing cold protection lowers the effective minimum comfort temperature so warm
+     * gear prevents freezing in cold biomes without granting full immunity to extremes.
+     */
+    public static double calculateTargetBodyTemperature(
+            double environmentTemperature,
+            double coldProtection,
+            TemperatureConfig config
+    ) {
+        double target = PlayerTemperatureData.DEFAULT_BODY_TEMPERATURE;
+        double safeProtection = Double.isFinite(coldProtection) ? Math.max(0.0, Math.min(1.0, coldProtection)) : 0.0;
+        double effectiveComfortMin = config.comfortMinEnvironmentTemperature
+                - safeProtection * config.clothingColdComfortShift;
+
+        if (environmentTemperature < effectiveComfortMin) {
+            double excessCold = effectiveComfortMin - environmentTemperature;
             target -= excessCold * config.coldTargetScale;
         } else if (environmentTemperature > config.comfortMaxEnvironmentTemperature) {
             double excessHeat = environmentTemperature - config.comfortMaxEnvironmentTemperature;
@@ -113,7 +144,17 @@ public final class TemperatureManager {
             double exchangeFactor,
             TemperatureConfig config
     ) {
-        double targetBodyTemp = calculateTargetBodyTemperature(environmentTemperature, config);
+        return calculateTemperatureDelta(bodyTemperature, environmentTemperature, 0.0, exchangeFactor, config);
+    }
+
+    public static double calculateTemperatureDelta(
+            double bodyTemperature,
+            double environmentTemperature,
+            double coldProtection,
+            double exchangeFactor,
+            TemperatureConfig config
+    ) {
+        double targetBodyTemp = calculateTargetBodyTemperature(environmentTemperature, coldProtection, config);
         double diff = targetBodyTemp - bodyTemperature;
 
         double baseK = diff < 0.0 ? config.coolingRateCoefficient : config.heatingRateCoefficient;
@@ -130,7 +171,23 @@ public final class TemperatureManager {
             double exchangeFactor,
             TemperatureConfig config
     ) {
-        double delta = calculateTemperatureDelta(bodyTemperature, environmentTemperature, exchangeFactor, config);
+        return stepBodyTemperature(bodyTemperature, environmentTemperature, 0.0, exchangeFactor, config);
+    }
+
+    public static double stepBodyTemperature(
+            double bodyTemperature,
+            double environmentTemperature,
+            double coldProtection,
+            double exchangeFactor,
+            TemperatureConfig config
+    ) {
+        double delta = calculateTemperatureDelta(
+                bodyTemperature,
+                environmentTemperature,
+                coldProtection,
+                exchangeFactor,
+                config
+        );
         return clamp(bodyTemperature + delta, config.minBodyTemperature, config.maxBodyTemperature);
     }
 

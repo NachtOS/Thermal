@@ -53,9 +53,11 @@ public abstract class PlayerEntityMixin implements TemperatureDataHolder, Clothi
         }
         boolean keepInventory = player.getWorld().getGameRules().getBoolean(GameRules.KEEP_INVENTORY);
         if (!keepInventory && ThermalMod.getConfig().dropClothingOnDeath) {
-            ItemStack equipped = this.thermal$clothingInventory.removeStack(ClothingInventory.SLOT_INDEX);
-            if (!equipped.isEmpty()) {
-                player.dropItem(equipped, true, false);
+            for (int slot = 0; slot < ClothingInventory.SIZE; slot++) {
+                ItemStack equipped = this.thermal$clothingInventory.removeStack(slot);
+                if (!equipped.isEmpty()) {
+                    player.dropItem(equipped, true, false);
+                }
             }
         }
     }

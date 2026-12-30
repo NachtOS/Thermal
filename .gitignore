@@ -50,6 +50,7 @@ bin/
 /ROADMAP.md
 /CHANGELOG.md
 /PROJECT_STRUCTURE.md
+/LETTER.md
 
 ### OS / временные файлы ###
 .DS_Store

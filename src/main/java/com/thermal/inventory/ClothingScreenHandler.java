@@ -1,18 +1,22 @@
 package com.thermal.inventory;
 
 import com.thermal.clothing.ClothingItem;
+import com.thermal.clothing.ClothingSlotType;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.screen.PlayerScreenHandler;
 import net.minecraft.screen.slot.Slot;
 
 /**
- * Slot layout coordinates and Shift+click transfer logic for the player clothing slot.
+ * Slot layout coordinates and Shift+click transfer logic for the four clothing slots.
  */
 public final class ClothingScreenHandler {
-    // Directly above the vanilla offhand slot (77, 62), inside the 176x166 inventory frame.
-    public static final int CLOTHING_SLOT_X = 77;
-    public static final int CLOTHING_SLOT_Y = 44;
+    // Four rows immediately left of the vanilla armor column (x = 8..26).
+    public static final int CLOTHING_SLOT_X = -11;
+    public static final int CLOTHING_SLOT_Y = 8;
+    // Left-hand GUI wing drawn behind these slots, relative to the inventory screen origin.
+    public static final int CLOTHING_PANEL_X = -20;
+    public static final int CLOTHING_PANEL_WIDTH = 27;
 
     private static final int PLAYER_INV_START = PlayerScreenHandler.INVENTORY_START;
     private static final int PLAYER_HOTBAR_END = PlayerScreenHandler.HOTBAR_END;
@@ -25,12 +29,26 @@ public final class ClothingScreenHandler {
     private ClothingScreenHandler() {
     }
 
-    public static ClothingSlot createSlot(PlayerEntity owner) {
-        return new ClothingSlot(ClothingInventory.get(owner), ClothingInventory.SLOT_INDEX, CLOTHING_SLOT_X, CLOTHING_SLOT_Y);
+    public static int slotX(ClothingSlotType type) {
+        return CLOTHING_SLOT_X;
+    }
+
+    public static int slotY(ClothingSlotType type) {
+        return CLOTHING_SLOT_Y + 18 * type.getSlotIndex();
+    }
+
+    public static ClothingSlot[] createSlots(PlayerEntity owner) {
+        ClothingInventory inventory = ClothingInventory.get(owner);
+        ClothingSlot[] slots = new ClothingSlot[ClothingInventory.SIZE];
+        for (ClothingSlotType type : ClothingSlotType.values()) {
+            int index = type.getSlotIndex();
+            slots[index] = new ClothingSlot(inventory, index, slotX(type), slotY(type));
+        }
+        return slots;
     }
 
     /**
-     * Handles Shift+click transfers involving the clothing slot.
+     * Handles Shift+click transfers involving the clothing slots.
      *
      * @return {@code null} to fall back to vanilla {@code quickMove}, or the transferred
      * {@link ItemStack} (possibly {@link ItemStack#EMPTY}) when handled here.
@@ -39,34 +57,17 @@ public final class ClothingScreenHandler {
             PlayerScreenHandler handler,
             PlayerEntity player,
             int slotIndex,
-            Slot clothingSlot,
+            ClothingSlot[] clothingSlots,
             InsertItemCallback insertItem
     ) {
-        if (clothingSlot == null || slotIndex < 0 || slotIndex >= handler.slots.size()) {
+        if (clothingSlots == null || slotIndex < 0 || slotIndex >= handler.slots.size()) {
             return null;
         }
 
-        int clothingSlotId = clothingSlot.id;
-
-        if (slotIndex == clothingSlotId) {
-            if (!clothingSlot.hasStack()) {
-                return ItemStack.EMPTY;
+        for (ClothingSlot clothingSlot : clothingSlots) {
+            if (slotIndex == clothingSlot.id) {
+                return transferToPlayerInventory(clothingSlot, player, insertItem);
             }
-            ItemStack stack = clothingSlot.getStack();
-            ItemStack original = stack.copy();
-            if (!insertItem.insert(stack, PLAYER_INV_START, PLAYER_HOTBAR_END, false)) {
-                return ItemStack.EMPTY;
-            }
-            if (stack.isEmpty()) {
-                clothingSlot.setStack(ItemStack.EMPTY);
-            } else {
-                clothingSlot.markDirty();
-            }
-            if (stack.getCount() == original.getCount()) {
-                return ItemStack.EMPTY;
-            }
-            clothingSlot.onTakeItem(player, stack);
-            return original;
         }
 
         if (slotIndex >= PLAYER_INV_START && slotIndex < PLAYER_HOTBAR_END) {
@@ -75,12 +76,21 @@ public final class ClothingScreenHandler {
                 return null;
             }
             ItemStack stack = sourceSlot.getStack();
-            if (!(stack.getItem() instanceof ClothingItem) || clothingSlot.hasStack()) {
+            if (!(stack.getItem() instanceof ClothingItem clothingItem)) {
+                return null;
+            }
+
+            int categoryIndex = clothingItem.getSlotType().getSlotIndex();
+            if (categoryIndex < 0 || categoryIndex >= clothingSlots.length) {
+                return null;
+            }
+            ClothingSlot targetSlot = clothingSlots[categoryIndex];
+            if (targetSlot.hasStack()) {
                 return null;
             }
 
             ItemStack original = stack.copy();
-            if (!insertItem.insert(stack, clothingSlotId, clothingSlotId + 1, false)) {
+            if (!insertItem.insert(stack, targetSlot.id, targetSlot.id + 1, false)) {
                 return ItemStack.EMPTY;
             }
             if (stack.isEmpty()) {
@@ -96,5 +106,30 @@ public final class ClothingScreenHandler {
         }
 
         return null;
+    }
+
+    private static ItemStack transferToPlayerInventory(
+            Slot clothingSlot,
+            PlayerEntity player,
+            InsertItemCallback insertItem
+    ) {
+        if (!clothingSlot.hasStack()) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack stack = clothingSlot.getStack();
+        ItemStack original = stack.copy();
+        if (!insertItem.insert(stack, PLAYER_INV_START, PLAYER_HOTBAR_END, false)) {
+            return ItemStack.EMPTY;
+        }
+        if (stack.isEmpty()) {
+            clothingSlot.setStack(ItemStack.EMPTY);
+        } else {
+            clothingSlot.markDirty();
+        }
+        if (stack.getCount() == original.getCount()) {
+            return ItemStack.EMPTY;
+        }
+        clothingSlot.onTakeItem(player, stack);
+        return original;
     }
 }

@@ -24,4 +24,9 @@ public enum ClothingSlotType {
     public String getId() {
         return this.id;
     }
+
+    public static ClothingSlotType fromSlotIndex(int slotIndex) {
+        ClothingSlotType[] values = values();
+        return slotIndex >= 0 && slotIndex < values.length ? values[slotIndex] : null;
+    }
 }

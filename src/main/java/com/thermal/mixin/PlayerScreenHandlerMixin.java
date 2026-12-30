@@ -18,15 +18,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(PlayerScreenHandler.class)
 public abstract class PlayerScreenHandlerMixin extends ScreenHandler {
     @Unique
-    private ClothingSlot thermal$clothingSlot;
+    private ClothingSlot[] thermal$clothingSlots;
 
     protected PlayerScreenHandlerMixin(ScreenHandlerType<?> type, int syncId) {
         super(type, syncId);
     }
 
     @Inject(method = "<init>", at = @At("TAIL"))
-    private void thermal$addClothingSlot(PlayerInventory inventory, boolean onServer, PlayerEntity owner, CallbackInfo ci) {
-        this.thermal$clothingSlot = (ClothingSlot) this.addSlot(ClothingScreenHandler.createSlot(owner));
+    private void thermal$addClothingSlots(PlayerInventory inventory, boolean onServer, PlayerEntity owner, CallbackInfo ci) {
+        this.thermal$clothingSlots = ClothingScreenHandler.createSlots(owner);
+        for (ClothingSlot slot : this.thermal$clothingSlots) {
+            this.addSlot(slot);
+        }
     }
 
     @Inject(method = "quickMove", at = @At("HEAD"), cancellable = true)
@@ -35,7 +38,7 @@ public abstract class PlayerScreenHandlerMixin extends ScreenHandler {
                 (PlayerScreenHandler) (Object) this,
                 player,
                 slotIndex,
-                this.thermal$clothingSlot,
+                this.thermal$clothingSlots,
                 this::insertItem
         );
         if (result != null) {

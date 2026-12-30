@@ -68,6 +68,12 @@ public class TemperatureConfig {
     // Clothing death behavior (drops only when keepInventory game rule is false)
     public boolean dropClothingOnDeath = true;
 
+    // Clothing balance: cold comfort shift (degrees C at protection = 1.0) and full-set tier bonuses
+    public double clothingColdComfortShift = 28.0;
+    public double tier1SetBonus = 0.02;
+    public double tier2SetBonus = 0.04;
+    public double tier3SetBonus = 0.06;
+
     // Goat hide loot drop settings (base chance in [0.0, 1.0], bonus per Looting level)
     public float goatHideDropChance = 0.25f;
     public float goatHideLootingBonus = 0.10f;

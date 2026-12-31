@@ -1,28 +1,36 @@
 package com.thermal.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.thermal.ThermalMod;
 import com.thermal.temperature.TemperatureConfig;
 import com.thermal.temperature.TemperatureState;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.util.math.MatrixStack;
-
-import java.util.Locale;
+import net.minecraft.util.Identifier;
 
 /**
- * Compact HUD rendering the server-synchronized body temperature between
- * the vanilla health and hunger bars without overlapping surrounding HUD elements.
+ * Compact HUD rendering a thermometer sprite frame from the 6x2 state sheet
+ * centered between the vanilla health and hunger bars.
  */
 public final class TemperatureHUD {
-    // Vanilla InGameHud geometry (1.20.1):
-    // hearts end at centerX - 10, hunger starts at centerX + 10 (20 px gap);
-    // status bars occupy scaledHeight - 39 .. scaledHeight - 30;
-    // XP level digits occupy centered y = scaledHeight - 35 .. scaledHeight - 27.
-    public static final float MAX_GAP_WIDTH = 18.0f;
-    public static final int BOTTOM_OFFSET_FROM_SCREEN = 37;
+    public static final Identifier THERMOMETER_TEXTURE =
+            ThermalMod.id("textures/gui/temperature_thermometer_states.png");
 
-    public record HudLayout(float x, float y, float scale, float scaledWidth, float scaledHeight) {
+    public static final int TEXTURE_WIDTH = 192;
+    public static final int TEXTURE_HEIGHT = 96;
+    public static final int FRAME_WIDTH = 32;
+    public static final int FRAME_HEIGHT = 48;
+    public static final int COLUMNS = 6;
+    public static final int FRAME_COUNT = 12;
+
+    // Exact 1:2 downscale of 32x48 frames: fits cleanly inside the 20 px gap
+    // between vanilla hearts (centerX - 10) and hunger (centerX + 10).
+    public static final int ICON_WIDTH = 18;
+    public static final int ICON_HEIGHT = 28;
+    // Places the bottom of the thermometer bulb above vanilla XP level digits (screenHeight - 35).
+    public static final int BOTTOM_OFFSET_FROM_SCREEN = 34;
+
+    public record HudLayout(int x, int y, int width, int height, int frameIndex, int u, int v) {
     }
 
     private static boolean hasData = false;
@@ -58,21 +66,73 @@ public final class TemperatureHUD {
         return environmentTemperature;
     }
 
+    /**
+     * Maps body temperature to one of the 12 sprite frames (0 = coldest, 11 = hottest)
+     * aligned with {@link TemperatureConfig} thresholds.
+     */
+    public static int getFrameIndex(double bodyTemp, TemperatureConfig config) {
+        double criticalCold = config.criticalColdThreshold;
+        double cold = config.coldThreshold;
+        double cool = config.coolThreshold;
+        double normalHigh = config.normalHighThreshold;
+        double hot = config.hotThreshold;
+
+        double coldMid = (criticalCold + cold) / 2.0;
+        double normalSplit = cool + (normalHigh - cool) * (2.0 / 3.0);
+        double hotMid = (normalHigh + hot) / 2.0;
+
+        if (bodyTemp < criticalCold - 1.5) {
+            return 0;
+        }
+        if (bodyTemp < criticalCold) {
+            return 1;
+        }
+        if (bodyTemp < coldMid) {
+            return 2;
+        }
+        if (bodyTemp < cold) {
+            return 3;
+        }
+        if (bodyTemp < cool) {
+            return 4;
+        }
+        if (bodyTemp < normalSplit) {
+            return 5;
+        }
+        if (bodyTemp <= normalHigh) {
+            return 6;
+        }
+        if (bodyTemp < hotMid) {
+            return 7;
+        }
+        if (bodyTemp <= hot) {
+            return 8;
+        }
+        if (bodyTemp < hot + 1.0) {
+            return 9;
+        }
+        if (bodyTemp < hot + 2.0) {
+            return 10;
+        }
+        return FRAME_COUNT - 1;
+    }
+
     public static HudLayout computeLayout(
             int screenWidth,
             int screenHeight,
-            int textWidth,
-            int fontHeight,
+            double bodyTemp,
             TemperatureConfig config
     ) {
-        float scale = textWidth > 0 ? Math.min(1.0f, MAX_GAP_WIDTH / textWidth) : 1.0f;
-        float scaledTextWidth = textWidth * scale;
-        float scaledTextHeight = fontHeight * scale;
+        int frameIndex = getFrameIndex(bodyTemp, config);
+        int col = frameIndex % COLUMNS;
+        int row = frameIndex / COLUMNS;
+        int u = col * FRAME_WIDTH;
+        int v = row * FRAME_HEIGHT;
 
-        float centerX = (screenWidth / 2) + config.hudOffsetX;
-        float x = centerX - scaledTextWidth / 2.0f;
-        float y = (screenHeight - BOTTOM_OFFSET_FROM_SCREEN) - scaledTextHeight + config.hudOffsetY;
-        return new HudLayout(x, y, scale, scaledTextWidth, scaledTextHeight);
+        int centerX = (screenWidth / 2) + config.hudOffsetX;
+        int x = centerX - (ICON_WIDTH / 2);
+        int y = (screenHeight - BOTTOM_OFFSET_FROM_SCREEN) - ICON_HEIGHT + config.hudOffsetY;
+        return new HudLayout(x, y, ICON_WIDTH, ICON_HEIGHT, frameIndex, u, v);
     }
 
     public static void render(DrawContext context, float tickDelta) {
@@ -92,36 +152,28 @@ public final class TemperatureHUD {
             return;
         }
 
-        TextRenderer textRenderer = client.textRenderer;
-        String text = String.format(Locale.ROOT, "%.1f°C", bodyTemperature);
-        int textWidth = textRenderer.getWidth(text);
-        int color = getStateColor(state);
-
         HudLayout layout = computeLayout(
                 context.getScaledWindowWidth(),
                 context.getScaledWindowHeight(),
-                textWidth,
-                textRenderer.fontHeight,
+                bodyTemperature,
                 config
         );
 
-        // Future state-icon rendering can use getState() and this same centered anchor.
-        MatrixStack matrices = context.getMatrices();
-        matrices.push();
-        matrices.translate(layout.x(), layout.y(), 0.0f);
-        matrices.scale(layout.scale(), layout.scale(), 1.0f);
-        context.drawTextWithShadow(textRenderer, text, 0, 0, color);
-        matrices.pop();
-    }
-
-    private static int getStateColor(TemperatureState currentState) {
-        return switch (currentState) {
-            case CRITICAL_HYPOTHERMIA -> 0x55AAFF;
-            case COLD -> 0x77CCFF;
-            case COOL -> 0xAADDEE;
-            case NORMAL -> 0xE8F0E8;
-            case HOT -> 0xFFAA44;
-            case OVERHEAT -> 0xFF5544;
-        };
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        context.drawTexture(
+                THERMOMETER_TEXTURE,
+                layout.x(),
+                layout.y(),
+                layout.width(),
+                layout.height(),
+                layout.u(),
+                layout.v(),
+                FRAME_WIDTH,
+                FRAME_HEIGHT,
+                TEXTURE_WIDTH,
+                TEXTURE_HEIGHT
+        );
+        RenderSystem.disableBlend();
     }
 }

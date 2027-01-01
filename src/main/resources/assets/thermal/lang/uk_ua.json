@@ -1,7 +1,9 @@
 {
-  "item.thermal.test_item": "Тестовий предмет Thermal",
   "item.thermal.quilted_lining": "Стьобана підкладка",
   "item.thermal.goat_hide": "Шкіра кози",
+  "item.thermal.iron_plate": "Залізна пластина",
+  "item.thermal.logo_thermal": "Thermal",
+  "itemGroup.thermal.main": "Thermal",
   "item.thermal.thermos": "Термос",
   "item.thermal.thermos.hot": "(Гаряча)",
   "item.thermal.thermos.cold": "(Холодна)",

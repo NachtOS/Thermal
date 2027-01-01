@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "AIA",
+    "AGA",
+    "AQA"
+  ],
+  "key": {
+    "A": { "item": "thermal:iron_plate" },
+    "I": { "item": "minecraft:iron_ingot" },
+    "G": { "item": "minecraft:glass" },
+    "Q": { "item": "thermal:quilted_lining" }
+  },
+  "result": {
+    "item": "thermal:thermos",
+    "count": 1
+  }
+}

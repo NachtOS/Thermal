@@ -22,6 +22,8 @@ public class TemperatureConfig {
     // Water and direct hazard modifiers
     public double inWaterTemperatureModifier = -6.0;
     public double submergedWaterExtraModifier = -3.0;
+    public double powderSnowTemperatureModifier = -15.0;
+    public double powderSnowExchangeMultiplier = 1.5;
     public double inLavaTemperatureModifier = 45.0;
     public double onFireTemperatureModifier = 20.0;
 
@@ -85,14 +87,14 @@ public class TemperatureConfig {
     // Thirst: 0-20 points (10 icons). A thermos sip restores this many points.
     // Drain values are per update at the default 20-tick interval (1 s); TemperatureManager
     // rescales them if updateIntervalTicks differs. Full bar (20) empties in roughly:
-    // standing still ~33 min, walking ~13 min, sprinting ~3 min, sprinting while overheated ~100 s.
+    // standing still ~66 min, walking ~26 min, sprinting ~6 min, sprinting while overheated ~3 min.
     public int thirstSipRestore = 7;
     public int waterBottleThirstRestore = 5;
-    public float thirstBaseDrainPerUpdate = 0.010f;
-    public float thirstMoveDrainPerUpdate = 0.015f;
-    public float thirstSprintDrainPerUpdate = 0.085f;
-    public float thirstHotDrainPerUpdate = 0.040f;
-    public float thirstOverheatDrainPerUpdate = 0.090f;
+    public float thirstBaseDrainPerUpdate = 0.005f;
+    public float thirstMoveDrainPerUpdate = 0.008f;
+    public float thirstSprintDrainPerUpdate = 0.045f;
+    public float thirstHotDrainPerUpdate = 0.025f;
+    public float thirstOverheatDrainPerUpdate = 0.055f;
 
     // Network synchronization settings
     public int syncIntervalUpdates = 5;

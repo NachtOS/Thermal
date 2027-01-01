@@ -123,6 +123,10 @@ public final class TemperatureManager {
             factor *= config.waterExchangeMultiplier;
         }
 
+        if (player.inPowderSnow) {
+            factor *= config.powderSnowExchangeMultiplier;
+        }
+
         for (HeatExchangeModifier modifier : MODIFIERS) {
             double modifierFactor = modifier.getFactor(player, environmentTemperature, bodyTemperature);
             if (Double.isFinite(modifierFactor) && modifierFactor >= 0.0) {

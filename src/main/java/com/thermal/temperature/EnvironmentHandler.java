@@ -45,6 +45,7 @@ public final class EnvironmentHandler {
                 precipitation,
                 player.isTouchingWater(),
                 player.isSubmergedInWater(),
+                player.inPowderSnow,
                 player.isInLava(),
                 player.isOnFire(),
                 heatSourceBonus,
@@ -62,6 +63,7 @@ public final class EnvironmentHandler {
             Biome.Precipitation precipitation,
             boolean touchingWater,
             boolean submergedInWater,
+            boolean inPowderSnow,
             boolean inLava,
             boolean onFire,
             double heatSourceBonus,
@@ -94,6 +96,9 @@ public final class EnvironmentHandler {
         }
         if (submergedInWater) {
             temp += config.submergedWaterExtraModifier;
+        }
+        if (inPowderSnow) {
+            temp += config.powderSnowTemperatureModifier;
         }
 
         if (inLava) {

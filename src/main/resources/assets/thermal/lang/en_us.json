@@ -1,7 +1,9 @@
 {
-  "item.thermal.test_item": "Thermal Test Item",
   "item.thermal.quilted_lining": "Quilted Lining",
   "item.thermal.goat_hide": "Goat Hide",
+  "item.thermal.iron_plate": "Iron Plate",
+  "item.thermal.logo_thermal": "Thermal",
+  "itemGroup.thermal.main": "Thermal",
   "item.thermal.thermos": "Thermos",
   "item.thermal.thermos.hot": "(Hot)",
   "item.thermal.thermos.cold": "(Cold)",

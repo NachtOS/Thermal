@@ -19,6 +19,8 @@ public final class TemperatureHUD {
             ThermalMod.id("textures/gui/temperature_thermometer_states.png");
     public static final Identifier THIRST_TEXTURE =
             ThermalMod.id("textures/gui/thirst.png");
+    public static final Identifier POWDER_SNOW_OUTLINE_TEXTURE =
+            new Identifier("minecraft", "textures/misc/powder_snow_outline.png");
 
     public static final int TEXTURE_WIDTH = 192;
     public static final int TEXTURE_HEIGHT = 96;
@@ -55,6 +57,8 @@ public final class TemperatureHUD {
     private static double environmentTemperature = 20.0;
     private static TemperatureState state = TemperatureState.NORMAL;
     private static int thirst = PlayerTemperatureData.MAX_THIRST;
+    private static float frostAlpha = 0.0f;
+    private static long lastFrostMs = 0L;
 
     private TemperatureHUD() {
     }
@@ -76,6 +80,8 @@ public final class TemperatureHUD {
         environmentTemperature = 20.0;
         state = TemperatureState.NORMAL;
         thirst = PlayerTemperatureData.MAX_THIRST;
+        frostAlpha = 0.0f;
+        lastFrostMs = 0L;
     }
 
     public static TemperatureState getState() {
@@ -84,6 +90,10 @@ public final class TemperatureHUD {
 
     public static int getThirst() {
         return thirst;
+    }
+
+    public static double getBodyTemperature() {
+        return bodyTemperature;
     }
 
     public static float getPreviewAlpha() {
@@ -202,7 +212,58 @@ public final class TemperatureHUD {
                 TEXTURE_HEIGHT
         );
         renderThirst(context, screenWidth, screenHeight);
+        renderCriticalFrost(context, screenWidth, screenHeight, config);
         RenderSystem.disableBlend();
+    }
+
+    private static void renderCriticalFrost(DrawContext context, int screenWidth, int screenHeight, TemperatureConfig config) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        long now = Util.getMeasuringTimeMs();
+        float dt = lastFrostMs == 0L ? 0.0F : Math.min(0.1F, (now - lastFrostMs) / 1000.0F);
+        lastFrostMs = now;
+
+        if (client.player == null || !client.options.getPerspective().isFirstPerson()) {
+            frostAlpha = 0.0F;
+            return;
+        }
+        // Vanilla already draws this overlay while actually frozen (powder snow).
+        if (client.player.getFrozenTicks() > 0) {
+            frostAlpha = client.player.getFreezingScale();
+            return;
+        }
+
+        // Frost patterns belong to the coldest thermometer frame (0,0) only,
+        // and fade in/out smoothly instead of popping in at full opacity.
+        float target = 0.0F;
+        if (getFrameIndex(bodyTemperature, config) == 0) {
+            target = (float) Math.max(0.65, Math.min(1.0,
+                    0.65 + (config.criticalColdThreshold - 1.5 - bodyTemperature) * 0.1));
+        }
+        float rate = target > frostAlpha ? 2.5F : 6.0F;
+        frostAlpha += (target - frostAlpha) * (1.0F - (float) Math.exp(-dt * rate));
+        if (frostAlpha < 0.01F) {
+            frostAlpha = 0.0F;
+            return;
+        }
+
+        RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
+        context.setShaderColor(1.0F, 1.0F, 1.0F, frostAlpha);
+        context.drawTexture(
+                POWDER_SNOW_OUTLINE_TEXTURE,
+                0,
+                0,
+                -90,
+                0.0F,
+                0.0F,
+                screenWidth,
+                screenHeight,
+                screenWidth,
+                screenHeight
+        );
+        RenderSystem.depthMask(true);
+        RenderSystem.enableDepthTest();
+        context.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
     private static void renderThirst(DrawContext context, int screenWidth, int screenHeight) {

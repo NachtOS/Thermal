@@ -5,20 +5,24 @@ import com.thermal.clothing.ClothingItem;
 import com.thermal.clothing.ClothingRegistry;
 import com.thermal.clothing.ClothingSlotType;
 import com.thermal.item.ThermosItem;
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.minecraft.item.FoodComponent;
 import net.minecraft.item.Item;
-import net.minecraft.item.ItemGroups;
+import net.minecraft.item.ItemGroup;
+import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
+import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
 public final class ModItems {
-    public static final Item TEST_ITEM = registerItem("test_item", new Item(new Item.Settings()));
-
     // Crafting materials
     public static final Item QUILTED_LINING = registerItem("quilted_lining", new Item(new Item.Settings()));
     public static final Item GOAT_HIDE = registerItem("goat_hide", new Item(new Item.Settings()));
+    public static final Item IRON_PLATE = registerItem("iron_plate", new Item(new Item.Settings()));
+
+    // Icon-only item: shown as the creative tab icon, not listed in the tab contents.
+    public static final Item LOGO_THERMAL = registerItem("logo_thermal", new Item(new Item.Settings().maxCount(1)));
 
     // Consumable / utility items. The zero-hunger food component only marks the thermos as
     // drinkable for AppleSkin-style value displays; ThermosItem restores thirst itself.
@@ -67,14 +71,14 @@ public final class ModItems {
     }
 
     public static void register() {
-        ItemGroupEvents.modifyEntriesEvent(ItemGroups.INGREDIENTS)
-                .register(entries -> {
-                    entries.add(TEST_ITEM);
+        ItemGroup thermalGroup = FabricItemGroup.builder()
+                .displayName(Text.translatable("itemGroup.thermal.main"))
+                .icon(() -> new ItemStack(LOGO_THERMAL))
+                .entries((displayContext, entries) -> {
                     entries.add(QUILTED_LINING);
                     entries.add(GOAT_HIDE);
-                });
-        ItemGroupEvents.modifyEntriesEvent(ItemGroups.COMBAT)
-                .register(entries -> {
+                    entries.add(IRON_PLATE);
+
                     entries.add(LEATHER_CAP);
                     entries.add(LEATHER_JACKET);
                     entries.add(LEATHER_PANTS);
@@ -89,14 +93,14 @@ public final class ModItems {
                     entries.add(INSULATED_JACKET);
                     entries.add(INSULATED_PANTS);
                     entries.add(INSULATED_BOOTS);
-                });
-        ItemGroupEvents.modifyEntriesEvent(ItemGroups.FOOD_AND_DRINK)
-                .register(entries -> {
+
                     entries.add(ThermosItem.createStack(THERMOS, 0, ThermosItem.WaterTemperature.NORMAL));
                     entries.add(ThermosItem.createStack(THERMOS, ThermosItem.MAX_SIPS, ThermosItem.WaterTemperature.NORMAL));
                     entries.add(ThermosItem.createStack(THERMOS, ThermosItem.MAX_SIPS, ThermosItem.WaterTemperature.HOT));
                     entries.add(ThermosItem.createStack(THERMOS, ThermosItem.MAX_SIPS, ThermosItem.WaterTemperature.COLD));
-                });
+                })
+                .build();
+        Registry.register(Registries.ITEM_GROUP, ThermalMod.id("main"), thermalGroup);
         ThermalMod.LOGGER.info("Registered items for {}", ThermalMod.MOD_ID);
     }
 }

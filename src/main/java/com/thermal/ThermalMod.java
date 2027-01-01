@@ -5,6 +5,7 @@ import com.thermal.inventory.ClothingInventory;
 import com.thermal.network.TemperatureNetworking;
 import com.thermal.registry.ModItems;
 import com.thermal.registry.ModLootTables;
+import com.thermal.registry.ModRecipes;
 import com.thermal.temperature.PlayerTemperatureData;
 import com.thermal.temperature.TemperatureConfig;
 import com.thermal.temperature.TemperatureManager;
@@ -22,6 +23,7 @@ public class ThermalMod implements ModInitializer {
     @Override
     public void onInitialize() {
         ModItems.register();
+        ModRecipes.register();
         ModLootTables.register();
         PlayerTemperatureData.registerEvents();
         ClothingInventory.registerEvents();

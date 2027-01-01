@@ -78,8 +78,37 @@ public final class TemperatureManager {
         data.setBodyTemperature(nextBodyTemp);
 
         TemperatureState state = data.getState(config);
+        applyThirstDrain(player, data, state, config);
         TemperatureEffects.apply(player, state, config);
         TemperatureNetworking.syncIfNeeded(player, data, state, config);
+    }
+
+    private static void applyThirstDrain(ServerPlayerEntity player, PlayerTemperatureData data, TemperatureState state, TemperatureConfig config) {
+        double drain = Math.max(0.0, config.thirstBaseDrainPerUpdate);
+        if (player.getVelocity().horizontalLengthSquared() > 0.0004) {
+            drain += Math.max(0.0, config.thirstMoveDrainPerUpdate);
+        }
+        if (player.isSprinting()) {
+            drain += Math.max(0.0, config.thirstSprintDrainPerUpdate);
+        }
+        if (state == TemperatureState.HOT) {
+            drain += Math.max(0.0, config.thirstHotDrainPerUpdate);
+        } else if (state == TemperatureState.OVERHEAT) {
+            drain += Math.max(0.0, config.thirstOverheatDrainPerUpdate);
+        }
+        // Coefficients are tuned per second at a 20-tick update interval.
+        drain *= Math.max(1, config.updateIntervalTicks) / 20.0;
+        if (drain <= 0.0) {
+            return;
+        }
+
+        double total = data.getThirstDrainBuffer() + drain;
+        int whole = (int) total;
+        if (whole > 0) {
+            data.setThirst(data.getThirst() - whole);
+            total -= whole;
+        }
+        data.setThirstDrainBuffer(total);
     }
 
     public static double computeExchangeFactor(

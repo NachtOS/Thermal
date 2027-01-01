@@ -2,19 +2,23 @@ package com.thermal.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.thermal.ThermalMod;
+import com.thermal.temperature.PlayerTemperatureData;
 import com.thermal.temperature.TemperatureConfig;
 import com.thermal.temperature.TemperatureState;
+import com.thermal.temperature.ThirstHelper;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.Util;
 
 /**
- * Compact HUD rendering a thermometer sprite frame from the 6x2 state sheet
- * centered between the vanilla health and hunger bars.
+ * HUD rendering a thermometer between health/hunger and a thirst bar above the hunger bar.
  */
 public final class TemperatureHUD {
     public static final Identifier THERMOMETER_TEXTURE =
             ThermalMod.id("textures/gui/temperature_thermometer_states.png");
+    public static final Identifier THIRST_TEXTURE =
+            ThermalMod.id("textures/gui/thirst.png");
 
     public static final int TEXTURE_WIDTH = 192;
     public static final int TEXTURE_HEIGHT = 96;
@@ -30,6 +34,19 @@ public final class TemperatureHUD {
     // Places the bottom of the thermometer bulb above vanilla XP level digits (screenHeight - 35).
     public static final int BOTTOM_OFFSET_FROM_SCREEN = 34;
 
+    // thirst.png: 42x18 sheet, 3 horizontal frames (full / half / empty), each 14x18.
+    public static final int THIRST_TEXTURE_WIDTH = 48;
+    public static final int THIRST_TEXTURE_HEIGHT = 18;
+    public static final int THIRST_FRAME_WIDTH = 16;
+    public static final int THIRST_FRAME_HEIGHT = 18;
+    public static final int THIRST_ICON_WIDTH = 9;
+    public static final int THIRST_ICON_HEIGHT = 9;
+    public static final int THIRST_ICON_SPACING = 8;
+    public static final int THIRST_ICON_COUNT = 10;
+    public static final int THIRST_ROW_WIDTH = 9 * THIRST_ICON_SPACING + THIRST_ICON_WIDTH;
+    // Vanilla hunger row top: screenHeight - 39. Place thirst directly above it.
+    public static final int THIRST_Y_OFFSET_FROM_HUNGER = 1;
+
     public record HudLayout(int x, int y, int width, int height, int frameIndex, int u, int v) {
     }
 
@@ -37,17 +54,19 @@ public final class TemperatureHUD {
     private static double bodyTemperature = 36.6;
     private static double environmentTemperature = 20.0;
     private static TemperatureState state = TemperatureState.NORMAL;
+    private static int thirst = PlayerTemperatureData.MAX_THIRST;
 
     private TemperatureHUD() {
     }
 
-    public static void updateState(double bodyTemp, double envTemp, TemperatureState newState) {
+    public static void updateState(double bodyTemp, double envTemp, TemperatureState newState, int newThirst) {
         if (!Double.isFinite(bodyTemp) || !Double.isFinite(envTemp) || newState == null) {
             return;
         }
         bodyTemperature = bodyTemp;
         environmentTemperature = envTemp;
         state = newState;
+        thirst = Math.max(0, Math.min(PlayerTemperatureData.MAX_THIRST, newThirst));
         hasData = true;
     }
 
@@ -56,10 +75,21 @@ public final class TemperatureHUD {
         bodyTemperature = 36.6;
         environmentTemperature = 20.0;
         state = TemperatureState.NORMAL;
+        thirst = PlayerTemperatureData.MAX_THIRST;
     }
 
     public static TemperatureState getState() {
         return state;
+    }
+
+    public static int getThirst() {
+        return thirst;
+    }
+
+    public static float getPreviewAlpha() {
+        long time = Util.getMeasuringTimeMs();
+        float pulse = 0.5f + 0.5f * (float) Math.sin(time / 180.0);
+        return 0.35f + 0.65f * pulse;
     }
 
     public static double getEnvironmentTemperature() {
@@ -152,12 +182,9 @@ public final class TemperatureHUD {
             return;
         }
 
-        HudLayout layout = computeLayout(
-                context.getScaledWindowWidth(),
-                context.getScaledWindowHeight(),
-                bodyTemperature,
-                config
-        );
+        int screenWidth = context.getScaledWindowWidth();
+        int screenHeight = context.getScaledWindowHeight();
+        HudLayout layout = computeLayout(screenWidth, screenHeight, bodyTemperature, config);
 
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
@@ -174,6 +201,57 @@ public final class TemperatureHUD {
                 TEXTURE_WIDTH,
                 TEXTURE_HEIGHT
         );
+        renderThirst(context, screenWidth, screenHeight);
         RenderSystem.disableBlend();
+    }
+
+    private static void renderThirst(DrawContext context, int screenWidth, int screenHeight) {
+        int xStart = screenWidth / 2 + 91 - THIRST_ROW_WIDTH;
+        int y = screenHeight - 39 - THIRST_ICON_HEIGHT - THIRST_Y_OFFSET_FROM_HUNGER;
+        int points = Math.max(0, Math.min(PlayerTemperatureData.MAX_THIRST, thirst));
+
+        int restore = 0;
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player != null) {
+            restore = ThirstHelper.getRestorePoints(client.player.getMainHandStack());
+            if (restore <= 0) {
+                restore = ThirstHelper.getRestorePoints(client.player.getOffHandStack());
+            }
+        }
+        int projected = Math.min(PlayerTemperatureData.MAX_THIRST, points + restore);
+
+        for (int i = 0; i < THIRST_ICON_COUNT; i++) {
+            // Like vanilla hunger, icons drain left to right: the leftmost icon empties first.
+            int segment = (THIRST_ICON_COUNT - 1 - i) * 2;
+            int frame = frameForPoints(points - segment);
+            int projectedFrame = frameForPoints(projected - segment);
+            int x = xStart + i * THIRST_ICON_SPACING;
+            drawThirstFrame(context, x, y, frame);
+            if (projectedFrame < frame) {
+                RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, getPreviewAlpha());
+                drawThirstFrame(context, x, y, projectedFrame);
+                RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+            }
+        }
+    }
+
+    private static int frameForPoints(int iconPoints) {
+        return iconPoints >= 2 ? 0 : iconPoints == 1 ? 1 : 2; // 0 full, 1 half, 2 empty
+    }
+
+    private static void drawThirstFrame(DrawContext context, int x, int y, int frame) {
+        context.drawTexture(
+                THIRST_TEXTURE,
+                x,
+                y,
+                THIRST_ICON_WIDTH,
+                THIRST_ICON_HEIGHT,
+                frame * THIRST_FRAME_WIDTH,
+                0,
+                THIRST_FRAME_WIDTH,
+                THIRST_FRAME_HEIGHT,
+                THIRST_TEXTURE_WIDTH,
+                THIRST_TEXTURE_HEIGHT
+        );
     }
 }

@@ -4,7 +4,9 @@
   "package": "com.thermal.client.mixin",
   "compatibilityLevel": "JAVA_17",
   "client": [
-    "ClothingScreenMixin"
+    "ClothingScreenMixin",
+    "PotionTooltipMixin",
+    "TooltipComponentMixin"
   ],
   "injectors": {
     "defaultRequire": 1

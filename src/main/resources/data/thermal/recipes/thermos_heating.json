@@ -1,0 +1,6 @@
+{
+  "type": "thermal:thermos_heating",
+  "category": "misc",
+  "experience": 0.0,
+  "cookingtime": 100
+}

@@ -78,6 +78,22 @@ public class TemperatureConfig {
     public float goatHideDropChance = 0.25f;
     public float goatHideLootingBonus = 0.10f;
 
+    // Thermos drink temperature adjustments (degrees C per sip)
+    public double thermosHotDrinkBonus = 1.0;
+    public double thermosColdDrinkBonus = 1.0;
+
+    // Thirst: 0-20 points (10 icons). A thermos sip restores this many points.
+    // Drain values are per update at the default 20-tick interval (1 s); TemperatureManager
+    // rescales them if updateIntervalTicks differs. Full bar (20) empties in roughly:
+    // standing still ~33 min, walking ~13 min, sprinting ~3 min, sprinting while overheated ~100 s.
+    public int thirstSipRestore = 7;
+    public int waterBottleThirstRestore = 5;
+    public float thirstBaseDrainPerUpdate = 0.010f;
+    public float thirstMoveDrainPerUpdate = 0.015f;
+    public float thirstSprintDrainPerUpdate = 0.085f;
+    public float thirstHotDrainPerUpdate = 0.040f;
+    public float thirstOverheatDrainPerUpdate = 0.090f;
+
     // Network synchronization settings
     public int syncIntervalUpdates = 5;
     public double syncBodyChangeThreshold = 0.05;

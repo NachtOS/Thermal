@@ -18,7 +18,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Server-to-client synchronization for body temperature, environment temperature, and state.
+ * Server-to-client synchronization for body temperature, environment temperature, state, and thirst.
  * Sends snapshots periodically or on meaningful change instead of every tick.
  */
 public final class TemperatureNetworking {
@@ -28,6 +28,7 @@ public final class TemperatureNetworking {
             double bodyTemperature,
             double environmentTemperature,
             TemperatureState state,
+            int thirst,
             int updatesSinceLastSync
     ) {
     }
@@ -45,8 +46,8 @@ public final class TemperatureNetworking {
             double envTemp = EnvironmentHandler.calculateEnvironmentTemperature(player, config);
             data.setEnvironmentTemperature(envTemp);
             TemperatureState state = data.getState(config);
-            sendSnapshot(player, data.getBodyTemperature(), envTemp, state);
-            LAST_SYNCED.put(player.getUuid(), new SyncSnapshot(data.getBodyTemperature(), envTemp, state, 0));
+            sendSnapshot(player, data.getBodyTemperature(), envTemp, state, data.getThirst());
+            LAST_SYNCED.put(player.getUuid(), new SyncSnapshot(data.getBodyTemperature(), envTemp, state, data.getThirst(), 0));
         });
 
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
@@ -65,6 +66,7 @@ public final class TemperatureNetworking {
         UUID uuid = player.getUuid();
         double bodyTemp = data.getBodyTemperature();
         double envTemp = data.getEnvironmentTemperature();
+        int thirst = data.getThirst();
         SyncSnapshot previous = LAST_SYNCED.get(uuid);
 
         boolean shouldSend;
@@ -75,6 +77,7 @@ public final class TemperatureNetworking {
         } else {
             int elapsed = previous.updatesSinceLastSync() + 1;
             shouldSend = state != previous.state()
+                    || thirst != previous.thirst()
                     || Math.abs(bodyTemp - previous.bodyTemperature()) >= config.syncBodyChangeThreshold
                     || Math.abs(envTemp - previous.environmentTemperature()) >= config.syncEnvironmentChangeThreshold
                     || elapsed >= Math.max(1, config.syncIntervalUpdates);
@@ -82,13 +85,14 @@ public final class TemperatureNetworking {
         }
 
         if (shouldSend) {
-            sendSnapshot(player, bodyTemp, envTemp, state);
-            LAST_SYNCED.put(uuid, new SyncSnapshot(bodyTemp, envTemp, state, 0));
+            sendSnapshot(player, bodyTemp, envTemp, state, thirst);
+            LAST_SYNCED.put(uuid, new SyncSnapshot(bodyTemp, envTemp, state, thirst, 0));
         } else {
             LAST_SYNCED.put(uuid, new SyncSnapshot(
                     previous.bodyTemperature(),
                     previous.environmentTemperature(),
                     previous.state(),
+                    previous.thirst(),
                     nextUpdates
             ));
         }
@@ -98,7 +102,8 @@ public final class TemperatureNetworking {
             ServerPlayerEntity player,
             double bodyTemperature,
             double environmentTemperature,
-            TemperatureState state
+            TemperatureState state,
+            int thirst
     ) {
         if (!ServerPlayNetworking.canSend(player, TEMPERATURE_SYNC_ID)) {
             return;
@@ -108,6 +113,7 @@ public final class TemperatureNetworking {
         buf.writeDouble(bodyTemperature);
         buf.writeDouble(environmentTemperature);
         buf.writeVarInt(state.ordinal());
+        buf.writeVarInt(Math.max(0, Math.min(PlayerTemperatureData.MAX_THIRST, thirst)));
         ServerPlayNetworking.send(player, TEMPERATURE_SYNC_ID, buf);
     }
 
@@ -115,13 +121,16 @@ public final class TemperatureNetworking {
             double prevBody,
             double prevEnv,
             TemperatureState prevState,
+            int prevThirst,
             double newBody,
             double newEnv,
             TemperatureState newState,
+            int newThirst,
             int elapsedUpdates,
             TemperatureConfig config
     ) {
         return newState != prevState
+                || prevThirst != newThirst
                 || Math.abs(newBody - prevBody) >= config.syncBodyChangeThreshold
                 || Math.abs(newEnv - prevEnv) >= config.syncEnvironmentChangeThreshold
                 || elapsedUpdates >= Math.max(1, config.syncIntervalUpdates);

@@ -4,7 +4,9 @@ import com.thermal.ThermalMod;
 import com.thermal.clothing.ClothingItem;
 import com.thermal.clothing.ClothingRegistry;
 import com.thermal.clothing.ClothingSlotType;
+import com.thermal.item.ThermosItem;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.minecraft.item.FoodComponent;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemGroups;
 import net.minecraft.registry.Registries;
@@ -17,6 +19,12 @@ public final class ModItems {
     // Crafting materials
     public static final Item QUILTED_LINING = registerItem("quilted_lining", new Item(new Item.Settings()));
     public static final Item GOAT_HIDE = registerItem("goat_hide", new Item(new Item.Settings()));
+
+    // Consumable / utility items. The zero-hunger food component only marks the thermos as
+    // drinkable for AppleSkin-style value displays; ThermosItem restores thirst itself.
+    public static final ThermosItem THERMOS = (ThermosItem) registerItem("thermos", new ThermosItem(new Item.Settings()
+            .maxCount(1)
+            .food(new FoodComponent.Builder().hunger(0).saturationModifier(0.0f).alwaysEdible().build())));
 
     // Tier I — Leather clothing (total insulation: 0.40)
     public static final ClothingItem LEATHER_CAP = registerClothing("leather_cap", ClothingSlotType.HEAD, 1, 0.08);
@@ -81,6 +89,13 @@ public final class ModItems {
                     entries.add(INSULATED_JACKET);
                     entries.add(INSULATED_PANTS);
                     entries.add(INSULATED_BOOTS);
+                });
+        ItemGroupEvents.modifyEntriesEvent(ItemGroups.FOOD_AND_DRINK)
+                .register(entries -> {
+                    entries.add(ThermosItem.createStack(THERMOS, 0, ThermosItem.WaterTemperature.NORMAL));
+                    entries.add(ThermosItem.createStack(THERMOS, ThermosItem.MAX_SIPS, ThermosItem.WaterTemperature.NORMAL));
+                    entries.add(ThermosItem.createStack(THERMOS, ThermosItem.MAX_SIPS, ThermosItem.WaterTemperature.HOT));
+                    entries.add(ThermosItem.createStack(THERMOS, ThermosItem.MAX_SIPS, ThermosItem.WaterTemperature.COLD));
                 });
         ThermalMod.LOGGER.info("Registered items for {}", ThermalMod.MOD_ID);
     }
